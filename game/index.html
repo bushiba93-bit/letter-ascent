@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Letter Ascent — climb five word mountains</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    color: #eaf2f8;
+    background: linear-gradient(180deg, #0d1b2a 0%, #16324a 55%, #1d4a5e 100%);
+  }
+  #app { max-width: 1180px; margin: 0 auto; padding: 10px 16px 20px; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  h1, h2, p { margin: 0; }
+  button { font-family: inherit; cursor: pointer; }
+  button:disabled { opacity: 0.45; cursor: default; }
+
+  .panel {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+  .topbar {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; padding: 6px 4px 12px;
+  }
+  .brand { font-size: 22px; font-weight: 800; letter-spacing: 2px; color: #ffd166; }
+  .mountain-title { font-size: 20px; font-weight: 600; }
+  .mountain-title span { color: #9fc3d8; font-weight: 400; }
+  .score-chip {
+    font-size: 20px; font-weight: 800; background: #ffb454; color: #1a2a3a;
+    border-radius: 999px; padding: 4px 14px; white-space: nowrap;
+  }
+  .layout { display: grid; grid-template-columns: 250px 1fr 250px; gap: 12px; align-items: start; }
+
+  .trail h2 { font-size: 20px; }
+  .trail .tag { font-size: 13px; color: #7dd3fc; font-weight: 400; }
+  .blurb { font-size: 14px; color: #c4d8e6; margin: 6px 0 10px; line-height: 1.35; }
+  .trail-list { list-style: none; margin: 0; padding: 0; font-size: 21px; font-weight: 700; letter-spacing: 2px; }
+  .trail-list li { padding: 3px 0; color: #9fc3d8; }
+  .trail-list li.current { color: #ffd166; }
+  .summit-line { font-size: 14px; color: #c4d8e6; margin-top: 10px; line-height: 1.4; }
+
+  .center { text-align: center; }
+  .label { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: #9fc3d8; margin: 6px 0; }
+  .tiles { display: flex; gap: 8px; justify-content: center; margin: 4px 0 10px; }
+  .tile {
+    position: relative; width: 62px; height: 62px; display: flex; align-items: center; justify-content: center;
+    font-size: 38px; font-weight: 800; color: #fff;
+    background: #243b52; border: 2px solid #4a6b8a; border-radius: 10px;
+  }
+  .tile.filled { background: #2f567a; border-color: #7fb2d9; }
+  .tile.frozen { background: #1d4e6b; border-color: #7dd3fc; }
+  .tile.dim { opacity: 0.35; }
+  .tile .flake { position: absolute; top: -11px; right: -5px; font-size: 17px; }
+  .feedback { font-size: 20px; min-height: 28px; margin: 6px 0 4px; }
+  .feedback.good { color: #7be495; }
+  .feedback.bad { color: #ff9a9a; }
+  .grapple-note, .hint-note { font-size: 16px; color: #ffd166; margin: 4px 0; }
+  .keyboard { margin-top: 8px; }
+  .keyrow { display: flex; gap: 6px; justify-content: center; margin-bottom: 6px; }
+  .key {
+    min-width: 42px; height: 46px; padding: 0 8px; font-size: 18px; font-weight: 700; color: #fff;
+    background: #2a435c; border: 1px solid #54779a; border-radius: 8px;
+  }
+  .key:hover { background: #38597a; }
+  .key.wide { flex: 1; max-width: 170px; }
+  .key.enter { background: #ffb454; color: #1a2a3a; border-color: #ffb454; }
+
+  .side .score-big { font-size: 36px; font-weight: 800; }
+  .side .score-big span { font-size: 16px; font-weight: 400; color: #9fc3d8; }
+  .side p { font-size: 15px; margin: 6px 0; }
+  .stars-line { font-size: 20px; color: #ffd166; letter-spacing: 2px; }
+  .actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .actions button {
+    font-size: 16px; font-weight: 700; padding: 10px; color: #eaf2f8;
+    background: #2a435c; border: 1px solid #54779a; border-radius: 10px; text-align: left;
+  }
+  .actions button:hover { background: #38597a; }
+  .keys-help { font-size: 12px; color: #9fc3d8; margin-top: 12px; line-height: 1.5; }
+
+  .hero { position: relative; text-align: center; padding: 4px 0 2px; overflow: hidden; }
+  .hero h1 { font-size: 54px; line-height: 1; letter-spacing: 6px; color: #fff; text-shadow: 0 4px 0 #16324a; }
+  .subtitle { font-size: 19px; color: #c4d8e6; margin-top: 4px; }
+  .flake-bg { position: absolute; opacity: 0.5; pointer-events: none; }
+  .howto ol, .howto li { font-size: 16px; line-height: 1.4; }
+  .howto h2, .mountains h2 { font-size: 19px; margin-bottom: 6px; }
+  .howto { margin-top: 8px; }
+  .mountains { margin-top: 8px; }
+  .mountain-list { list-style: none; margin: 0; padding: 0; }
+  .mountain-list li {
+    display: grid; grid-template-columns: 28px 150px 1fr 64px 150px; gap: 10px; align-items: baseline;
+    padding: 4px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); font-size: 17px;
+  }
+  .m-num {
+    width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+    background: #ffb454; color: #1a2a3a; border-radius: 50%; font-weight: 800; font-size: 14px;
+  }
+  .m-name { font-weight: 700; }
+  .m-route { letter-spacing: 2px; font-weight: 700; color: #ffd166; }
+  .m-par { color: #9fc3d8; }
+  .m-tag { color: #7dd3fc; font-size: 15px; }
+  .m-stars { color: #ffd166; letter-spacing: 2px; }
+  .m-score { text-align: right; font-weight: 700; }
+  .big-start {
+    display: block; margin: 10px auto 4px; font-size: 22px; font-weight: 800;
+    padding: 11px 32px; background: #ffb454; color: #1a2a3a; border: none; border-radius: 12px;
+  }
+  .big-start:hover { background: #ffc978; }
+  .foot-note { text-align: center; font-size: 13px; color: #9fc3d8; }
+
+  .overlay-screen { display: flex; justify-content: center; }
+  .overlay { max-width: 660px; width: 100%; margin-top: 40px; text-align: center; padding: 28px; }
+  .overlay h1 { font-size: 56px; letter-spacing: 3px; }
+  .summit-flag { font-size: 22px; font-weight: 800; color: #ffd166; }
+  .stars-big { font-size: 46px; color: #ffd166; letter-spacing: 8px; margin: 10px 0; }
+  .overlay p { font-size: 18px; margin: 8px 0; line-height: 1.5; }
+  .overlay .mountain-list { text-align: left; margin-top: 14px; }
+</style>
+</head>
+<body>
+<div id="app" aria-label="Letter Ascent"></div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
